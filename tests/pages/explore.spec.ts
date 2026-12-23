@@ -71,7 +71,7 @@ test("Pages membandingkan foto, memperbesar, menguji pasangan dan mengulang lima
   await button(page,"Main lagi").click();
   await expect(page.locator(".quiz-count")).toContainText("Soal 1 dari 5");
   await page.keyboard.press("Escape");
-  await page.locator(".entry").first().click();
+  await page.locator(".entry").filter({ has: page.locator(".entry-name", { hasText: new RegExp("^" + catalog[0].name + "$") }) }).click();
   await button(page,"Bandingkan").click();
   await expect(page.getByLabel("Awan kiri")).toHaveValue(catalog[0].name);
 });

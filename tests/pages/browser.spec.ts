@@ -43,7 +43,7 @@ test("Pages menyajikan sitemap, robots dan beranda kanonis tanpa kesalahan font"
   expect(locations).toContain(canonical);
   // Ask Chrome to load every subset, including those unused in the initial viewport.
   const loaded = await page.evaluate(async () => {
-    const faces = Array.from(document.fonts).filter(f => f.family.includes("Plus Jakarta Sans"));
+    const faces = Array.from(document.fonts).filter(f => f.family.includes("Inter"));
     return (await Promise.all(faces.map(f => f.load()))).length;
   });
   expect(loaded).toBeGreaterThan(0);

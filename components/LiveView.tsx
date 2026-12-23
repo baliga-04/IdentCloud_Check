@@ -17,6 +17,24 @@ function askMotion() {
   else motion = Promise.resolve(true);
 }
 
+// Instrument-style arc: a quarter circle from the horizon (0°) to the zenith (90°).
+function TiltArc({ elevation }: { elevation: number }) {
+  const e = Math.max(0, Math.min(90, elevation));
+  const point = (d: number) => [8 + 84 * Math.cos(d * Math.PI / 180), 92 - 84 * Math.sin(d * Math.PI / 180)].map(n => n.toFixed(1));
+  const [x, y] = point(e), [zx, zy] = point(OVERHEAD_DEGREES);
+  const zone = e >= OVERHEAD_DEGREES ? "good" : e >= 25 ? "ok" : "low";
+  return <div className="tilt-arc" data-zone={zone}>
+    <svg aria-hidden="true" viewBox="0 0 100 100">
+      <path d="M 92 92 A 84 84 0 0 0 8 8" className="track" />
+      <path d={`M ${zx} ${zy} A 84 84 0 0 0 8 8`} className="target" />
+      {e > 0 && <path d={`M 92 92 A 84 84 0 0 0 ${x} ${y}`} className="value" />}
+      <line x1="8" y1="92" x2={x} y2={y} className="needle" />
+      <circle cx="8" cy="92" r="4" />
+    </svg>
+    <span className="mono">{Math.round(e)}°</span>
+  </div>;
+}
+
 function tiltHint(reading?: Reading) {
   if (!reading) return "Arahkan kamera ke awan. Sudut kamera dibaca otomatis bila ponsel punya sensor gerak.";
   const quality = reading.elevation >= OVERHEAD_DEGREES ? "Bagus, hampir tegak ke atas"
@@ -48,6 +66,14 @@ function LiveLens({ onPhoto, onPick, retry }: {
   const direction = useRef<Reading | undefined>(undefined);
   const [sensor, setSensor] = useState(false);
   const [reading, setReading] = useState<Reading>();
+  const aligned = useRef(false);
+  // A short buzz once the aim reaches the overhead zone, where supported.
+  useEffect(() => {
+    const good = !!reading && reading.elevation >= OVERHEAD_DEGREES;
+    if (good && !aligned.current) navigator.vibrate?.(25);
+    aligned.current = good;
+  }, [reading]);
+  const zone = !reading ? "" : reading.elevation >= OVERHEAD_DEGREES ? "good" : reading.elevation >= 25 ? "ok" : "low";
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("Menunggu izin kamera…");
 
@@ -183,13 +209,14 @@ function LiveLens({ onPhoto, onPick, retry }: {
     <div className="panel-body">
       <div className="live-frame" hidden={!!error}>
         <video ref={video} className="preview live-lens" muted playsInline autoPlay aria-label="Pratinjau kamera" />
-        {!progress && <span className="live-target" aria-hidden />}
+        {!progress && <span className="live-target" data-zone={zone} aria-hidden />}
       </div>
       {error ? <p role="alert" className="notice">{error}</p>
         : progress ? <p role="status"><LoaderCircle className="spin" /> {progress}</p>
         : <>
           <p>Letakkan awan di tengah bingkai dan hindari silau matahari. Bidikan yang lebih tegak ke atas memberi hasil lebih akurat.</p>
           <div className="live-tilt" data-good={!!reading && reading.elevation >= 25}>
+            {reading && <TiltArc elevation={reading.elevation} />}
             {reading && <meter min={0} max={90} low={25} high={OVERHEAD_DEGREES} optimum={90}
               value={Math.round(Math.max(0, Math.min(90, reading.elevation)))} aria-label="Sudut kamera dari cakrawala" />}
             <p className="fine" aria-live="off">{tiltHint(reading)}</p>

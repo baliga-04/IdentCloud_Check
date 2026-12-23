@@ -71,3 +71,53 @@
 .live-sources .link-button { font-size: 14px; gap: 4px; }
 .live-sources .link-button svg { width: 16px; }
 .live-sky details p { margin-top: 6px; }
+/* Camera aim: ring states and the instrument arc. */
+.live-target { transition: border-color .25s ease; }
+.live-target[data-zone=low] { border-color: #FF8A6B; border-style: dashed; animation: spin 7s linear infinite; }
+.live-target[data-zone=ok] { border-color: #FFC14D; }
+.live-target[data-zone=good] { border-color: #3DDC84; animation: aim-pulse 1.4s ease-out infinite; }
+@keyframes aim-pulse { from { box-shadow: 0 0 0 0 #3ddc848c; } to { box-shadow: 0 0 0 20px #3ddc8400; } }
+.live-tilt { grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; }
+.live-tilt meter { grid-column: 1 / -1; }
+.live-tilt > p { grid-column: 1 / -1; }
+.tilt-arc { display: flex; align-items: center; gap: 10px; color: #b4470e; }
+.tilt-arc[data-zone=ok] { color: #8a5a00; }
+.tilt-arc[data-zone=good] { color: #137a3b; }
+.tilt-arc svg { width: 64px; height: 64px; overflow: visible; }
+.tilt-arc path { fill: none; stroke-width: 8; }
+.tilt-arc .track { stroke: #d5dfea; }
+.tilt-arc .target { stroke: #3ddc84; stroke-opacity: .35; }
+.tilt-arc .value { stroke: currentColor; stroke-linecap: round; }
+.tilt-arc .needle { stroke: #102947; stroke-width: 2; }
+.tilt-arc circle { fill: #102947; }
+.tilt-arc .mono { font-size: 30px; font-weight: 500; }
+
+/* Result: check steps, ring diagram, before/after bars. */
+.check-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.check-steps li { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
+.check-steps .bar { height: 4px; border-radius: 2px; background: #d5dfea; overflow: hidden; }
+.check-steps .bar span { display: block; height: 100%; background: #0752ba; transform-origin: left; animation: fill-in .5s ease backwards; }
+.check-steps li[data-ok=false] .bar span { background: #b8c4d2; }
+.check-steps li span.label { display: flex; align-items: center; gap: 4px; }
+.check-steps li span.label svg { width: 13px; height: 13px; }
+@keyframes fill-in { from { transform: scaleX(0); } }
+.live-certainty { animation: pop .45s cubic-bezier(.3,1.6,.5,1) .9s backwards; }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } }
+.ring-map { display: block; width: 100%; max-width: 340px; margin: 10px auto 0; }
+.ring-map .rings { transform-box: view-box; transform-origin: 170px 170px; animation: rings-in .8s cubic-bezier(.2,.7,.2,1) .2s backwards; }
+@keyframes rings-in { from { opacity: 0; transform: scale(.7); } }
+.ring-map .sweep { transform-box: view-box; transform-origin: 170px 170px; animation: spin 5s linear infinite; }
+.ring-map text { font-family: "IBM Plex Mono", monospace; font-size: 10px; fill: #102947; }
+.ring-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #33475e; margin-top: 8px; }
+.ring-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ring-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.score-bars > div + div { margin-top: 12px; }
+.score-bars .row-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.score-bars .track { position: relative; height: 10px; margin-top: 6px; border-radius: 5px; background: #e5ecf4; overflow: hidden; }
+.score-bars .before { position: absolute; inset: 0 auto 0 0; background: #b7cbe1; }
+.score-bars .after { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 3px; background: #0752ba; transform-origin: left; animation: fill-in .9s cubic-bezier(.2,.7,.2,1) backwards; }
+svg.ring-map { width: 100%; height: auto; }
+.score-bars { margin-top: 18px; }
+.score-bars .row-head .mono { font-weight: 500; font-size: 13px; }
+.live-genus figure { margin-top: 12px; }
+.check-steps + .live-certainty { margin-top: 18px; }

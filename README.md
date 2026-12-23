@@ -12,6 +12,7 @@ Untuk meniru proses produksi di komputer sendiri, jalankan `npm ci`, `npm run bu
 
 ## Mengamati langit
 
+- **Tampilan langit**: warna halaman mengikuti waktu setempat (pagi, siang, senja, malam) dan bisa diganti di beranda. Katalog disusun menurut ketinggian lapisan awan. Halaman **Tentang** ada di `#tentang`.
 - **[Identifikasi Langsung](docs/live.md)** memakai kamera, lokasi baru, waktu foto dan sudut kamera dari sensor ponsel bila ada. Satu ketukan meminta semua izin. Foto diproses di perangkat. Sebelum hasil ditampilkan, dugaan foto dicek dengan citra satelit Himawari-9 (NASA GIBS), peringatan dini BMKG dan prakiraan GFS melalui Open-Meteo untuk titik yang dibulatkan. Hasil memuat ringkasan kondisi awan menurut satelit dan BMKG. Fitur ini terpisah dari **Unggah foto** dan **Buka kamera**. Kedua tombol lama tetap dapat digunakan tanpa lokasi.
 - **Bandingkan awan** membuka dua contoh katalog lengkap dengan ciri visual dan pembesaran. Buka dari hasil analisis untuk menyertakan foto atau potongan yang sama. Pengguna dapat mengganti kedua pilihan atau memilih **Belum yakin**.
 - **Pilih area** memusatkan analisis pada satu bagian foto. Seret bingkai dan sudut kanan bawah atau gunakan tombol panah, Shift + panah dan pengaturan piksel. Ukuran terkecil 96 × 96 piksel. Analisis foto utuh lebih dahulu untuk bisa meninjau kembali hasilnya tanpa menjalankan ulang model.

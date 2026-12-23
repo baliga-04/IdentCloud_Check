@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  ArrowUp, ArrowUpRight, BookOpen, Camera, ChevronRight, CircleHelp, CloudSun, Columns2,
+  ArrowUp, ArrowUpRight, BookOpen, Camera, CircleHelp, CloudSun, Columns2,
   Download, Focus, GraduationCap, ImageUp, LoaderCircle, Menu, ScanEye, ScanLine, Sun, Upload, X,
 } from "lucide-react";
 import { catalog, type Cloud } from "@/lib/catalog";
@@ -17,6 +17,11 @@ import Offline from "@/components/Offline";
 import Journal from "@/components/Journal";
 import type { Analysis } from "@/lib/contract";
 import { asset } from "@/lib/base";
+import SkyCard from "@/components/SkyCard";
+import Readouts from "@/components/Readouts";
+import AltitudeCatalog from "@/components/AltitudeCatalog";
+import AboutPage from "@/components/AboutPage";
+import { TimeSwitch, useSkyTime } from "@/components/SkyTime";
 
 type Panel = "camera" | "live" | "guide" | "about" | "example" | { photo: File; id: number; reference?: Cloud } | { error: string };
 const groups = ["Semua", "Tinggi", "Menengah", "Rendah", "Vertikal"] as const;
@@ -80,6 +85,21 @@ export default function Home() {
   const pending = useRef<AbortController | null>(null);
   const nextId = useRef(0);
   const entries = catalog.filter((cloud) => filter === "Semua" || cloud.level === filter);
+  const sky = useSkyTime();
+  // #tentang shows the About page; every other address shows the home page.
+  const [view, setView] = useState<"home" | "tentang">("home");
+  useEffect(() => {
+    const follow = () => {
+      const next = location.hash === "#tentang" ? "tentang" : "home";
+      setView(previous => {
+        if (previous !== next) window.scrollTo({ top: 0 });
+        return next;
+      });
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
   // Panels only open in response to a user action after hydration.
   const roboflow = !!panel && document.body.dataset.roboflow === "yes";
 
@@ -155,7 +175,30 @@ export default function Home() {
     <>
       <a className="skip" href="#unggah">Langsung ke unggah foto</a>
       {!panel && picker()}
-      <main>
+      <div className="wrap topbar">
+        <header onKeyDown={(event) => {
+          if (event.key === "Escape" && menu) { setMenu(false); menuButton.current?.focus(); }
+        }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false); }}>
+          <Brand />
+          <button ref={menuButton} aria-expanded={menu} aria-controls="navigation" className="menu"
+            aria-label={menu ? "Tutup menu" : "Buka menu"} onClick={() => setMenu(!menu)}>
+            {menu ? <X /> : <Menu />}
+          </button>
+          <nav id="navigation" aria-label="Utama" className={menu ? "open" : ""}
+            onClick={(event) => {
+              if (menu && (event.target as Element).closest("button")) menuButton.current?.focus();
+              setMenu(false);
+            }}>
+            <a href="#identifikasi" className={view === "home" ? "current" : undefined}>Identifikasi</a>
+            <a href="#katalog">Katalog awan</a>
+            <a href="#tentang" className={view === "tentang" ? "current" : undefined}>Tentang</a>
+            <a href="https://baliga-04.github.io/website/" target="_blank" rel="noopener noreferrer" className="weather-link">Peta Cuaca<ArrowUpRight /></a>
+            <button onClick={() => setPanel("about")}>Cara kerja</button>
+            <button className="guide" onClick={() => setPanel("guide")}><CircleHelp />Panduan foto</button>
+          </nav>
+        </header>
+      </div>
+      {view === "tentang" ? <main><AboutPage /></main> : <main>
         <section className="hero" id="identifikasi" aria-labelledby="title"
           onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDrag(true); }}
           onDragLeave={(event) => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDrag(false); }}
@@ -165,43 +208,22 @@ export default function Home() {
             if (event.dataTransfer.files.length === 1) receive(event.dataTransfer.files[0]);
             else setPanel({ error: "Pilih satu berkas foto untuk setiap analisis." });
           }}>
-          <div className="wrap">
-            <header onKeyDown={(event) => {
-              if (event.key === "Escape" && menu) { setMenu(false); menuButton.current?.focus(); }
-            }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false); }}>
-              <Brand />
-              <button ref={menuButton} aria-expanded={menu} aria-controls="navigation" className="menu"
-                aria-label={menu ? "Tutup menu" : "Buka menu"} onClick={() => setMenu(!menu)}>
-                {menu ? <X /> : <Menu />}
-              </button>
-              <nav id="navigation" aria-label="Utama" className={menu ? "open" : ""}
-                onClick={(event) => {
-                  if (menu && (event.target as Element).closest("button")) menuButton.current?.focus();
-                  setMenu(false);
-                }}>
-                <a href="#identifikasi" className="current">Identifikasi</a>
-                <a href="#katalog">Katalog awan</a>
-                <a href="https://baliga-04.github.io/website/" target="_blank" rel="noopener noreferrer" className="weather-link">Peta Cuaca<ArrowUpRight /></a>
-                <button onClick={() => setPanel("about")}>Cara kerja</button>
-                <button className="guide" onClick={() => setPanel("guide")}><CircleHelp />Panduan foto</button>
-              </nav>
-            </header>
+          <div className="wrap hero-grid">
             <div className="intro">
-              <h1 id="title">Kenali awan<br />di langitmu</h1>
-              <p>Unggah foto langit untuk mengenali satu awan atau membandingkan beberapa area sekaligus.</p>
+              <TimeSwitch {...sky} />
+              <h1 id="title" className="disp">Awan apa di atasmu sekarang?</h1>
+              <p>Potret atau unggah foto langit. IdentCloud menebak jenis awannya, lalu mencocokkan dengan citra satelit Himawari dan peringatan BMKG di sekitarmu.</p>
               <div className="actions">
-                <button id="unggah" className="pill white" onClick={pick}><Upload />Unggah foto</button>
+                <button id="unggah" className="pill primary" onClick={pick}><Upload />Unggah foto</button>
                 <button className="pill outline" onClick={() => setPanel("camera")}><Camera />Buka kamera</button>
               </div>
               <small><span>atau seret foto ke sini <b>·</b> </span>JPG, PNG, WebP hingga 8 MB</small>
             </div>
-            <button className="pin" onClick={() => setDetail(catalog.find((cloud) => cloud.name === "Cumulus")!)}
-              aria-label="Kenali Cumulus">
-              <span className="dot" />Cumulus<ChevronRight />
-            </button>
+            <SkyCard onDetail={() => setDetail(catalog.find((cloud) => cloud.name === "Cumulus")!)} />
           </div>
           {drag && <div className="drop"><ImageUp />Lepaskan foto di sini</div>}
         </section>
+        <Readouts />
 
         <section className="wrap shortcuts" aria-label="Alat pengamatan">
           <button className="live-entry" onClick={() => setPanel("live")}>
@@ -215,7 +237,10 @@ export default function Home() {
         </section>
         <section id="katalog" className="wrap catalog" aria-labelledby="catalog-title">
           <div className="catalog-head">
-            <h2 id="catalog-title">Katalog awan</h2>
+            <div>
+              <h2 id="catalog-title" className="disp">Katalog awan</h2>
+              <p className="catalog-lede">Disusun menurut ketinggian. Semakin ke atas, semakin tinggi lapisannya.</p>
+            </div>
             <div className="filters" role="group" aria-label="Saring kelompok awan">
               {groups.map((item) => (
                 <button key={item} className="chip" aria-pressed={item === filter} onClick={() => setFilter(item)}>{item}</button>
@@ -223,25 +248,13 @@ export default function Home() {
             </div>
           </div>
           <p className="sr-only" role="status">{entries.length} genus ditampilkan</p>
-          <ul className="gallery">
-            {entries.map((cloud) => (
-              <li key={cloud.name}>
-                <button className="entry" onClick={() => setDetail(cloud)}>
-                  <span className="photo">
-                    <Image unoptimized src={asset(`/clouds/thumbs/${cloud.name.toLowerCase()}.webp`)} width={680} height={460} alt="" />
-                  </span>
-                  <span className="level">{cloud.level === "Vertikal" ? "Tumbuh vertikal" : "Awan " + cloud.level.toLowerCase()}</span>
-                  <span className="entry-name">{cloud.name}<ArrowUpRight /></span>
-                  <span className="description">{cloud.description}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="legend">Tinggi, menengah, dan rendah mengacu pada lapisan tempat awan biasanya terbentuk. Kelompok vertikal mencakup awan yang dapat tumbuh melintasi beberapa lapisan.</p>
+          <AltitudeCatalog filter={filter} onDetail={setDetail} />
+          <p className="legend">Tinggi, menengah, dan rendah mengacu pada lapisan tempat awan biasanya terbentuk di daerah tropis. Kelompok vertikal mencakup awan yang dapat tumbuh melintasi beberapa lapisan.</p>
         </section>
-      </main>
+      </main>}
       <footer className="wrap">
         <Brand />
+        <a href="#tentang">Tentang</a>
         <a href={asset("/credits.txt")}>Kredit foto</a>
         <a href="#identifikasi">Ke atas<ArrowUp /></a>
       </footer>

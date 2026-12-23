@@ -1,5 +1,5 @@
-import { ArrowUpRight, CloudSun, TriangleAlert } from "lucide-react";
-import type { Fusion, LiveResult, LiveVisual, SkyData, WeatherData } from "@/lib/live-contract";
+import { ArrowUpRight, Check, CloudSun, Minus, TriangleAlert } from "lucide-react";
+import type { Fusion, LiveResult, LiveVisual, SatelliteRing, SkyData, WeatherData } from "@/lib/live-contract";
 import { outlook } from "@/lib/live-outlook";
 
 export function localTime(timestamp: number) {
@@ -68,28 +68,94 @@ function Sky({ name, weather, sky }: { name?: string; weather?: WeatherData; sky
   </section>;
 }
 
+function CheckSteps({ weather, sky }: { weather?: WeatherData; sky?: SkyData }) {
+  const steps = [
+    { label: "Foto", ok: true }, { label: "Satelit", ok: !!sky?.satellite },
+    { label: "BMKG", ok: !!sky?.bmkg }, { label: "Prakiraan", ok: !!weather },
+  ];
+  return <ol className="check-steps" aria-label="Tahap pengecekan">
+    {steps.map((step, i) => <li key={step.label} data-ok={step.ok}>
+      <span className="bar"><span style={{ animationDelay: i * 0.25 + "s" }} /></span>
+      <span className="label">{step.ok ? <Check aria-hidden /> : <Minus aria-hidden />}{step.label}
+        <span className="sr-only">{step.ok ? " tersedia" : " tidak tersedia"}</span></span>
+    </li>)}
+  </ol>;
+}
+
+const RING_R = (km: number) => 160 * Math.sqrt(Math.min(km, 50) / 50);
+const CLASS_COLOR = ["#EDE3CF", "#C6D6E8", "#A9C0DB", "#5B7DB3"];
+function ringColor(ring: SatelliteRing) {
+  const shares = [ring.warm, ring.middle, ring.upper, ring.cold + ring.deep];
+  return CLASS_COLOR[shares.indexOf(Math.max(...shares))];
+}
+
+// Satellite cloud-top classes per ring around the user, with the chosen genus's distance band.
+function RingMap({ rings, band, name }: { rings: SatelliteRing[]; band?: [number, number]; name: string }) {
+  const sorted = [...rings].sort((a, b) => b.toKm - a.toKm);
+  const r1 = band ? RING_R(band[0]) : 0, r2 = band ? RING_R(band[1]) : 0;
+  return <figure>
+    <svg className="ring-map" viewBox="0 0 340 340" role="img"
+      aria-label={"Diagram cincin suhu puncak awan" + (band ? `; ${name} kira-kira ${km(band[0])}–${km(band[1])} km dari Anda` : "")}>
+      <g className="rings">
+        {sorted.map(ring => {
+          const outer = RING_R(ring.toKm), inner = RING_R(ring.fromKm), mid = (outer + inner) / 2;
+          const deep = ring.deep / 100 * 2 * Math.PI * mid;
+          return <g key={ring.toKm}>
+            <circle cx="170" cy="170" r={outer} fill={ringColor(ring)} stroke="#fff" strokeWidth="2" />
+            {ring.deep > 0 && <circle cx="170" cy="170" r={mid} fill="none" stroke="#E2672E" strokeWidth={outer - inner}
+              strokeDasharray={`${deep.toFixed(1)} 2000`} transform="rotate(-70 170 170)" />}
+          </g>;
+        })}
+      </g>
+      <g className="sweep" aria-hidden="true">
+        <path d="M170 170 L330 170 A160 160 0 0 0 320.4 115.3 Z" fill="#0752ba" fillOpacity=".16" />
+        <line x1="170" y1="170" x2="330" y2="170" stroke="#0752ba" strokeOpacity=".6" strokeWidth="1.5" />
+      </g>
+      {band && <>
+        <circle cx="170" cy="170" r={(r1 + r2) / 2} fill="none" stroke="#102947" strokeOpacity=".18" strokeWidth={Math.max(2, r2 - r1)} />
+        <circle cx="170" cy="170" r={r1} fill="none" stroke="#102947" strokeWidth="1.5" strokeDasharray="4 4" />
+        <circle cx="170" cy="170" r={r2} fill="none" stroke="#102947" strokeWidth="1.5" strokeDasharray="4 4" />
+      </>}
+      <circle cx="170" cy="170" r="6" fill="#0752ba" stroke="#fff" strokeWidth="2.5" />
+      {sorted.map(ring => <text key={ring.toKm} x="170" y={170 - RING_R(ring.toKm) + 12} textAnchor="middle">{ring.toKm} km</text>)}
+    </svg>
+    <figcaption className="ring-legend">
+      <span><i style={{ background: CLASS_COLOR[0] }} />Hangat</span>
+      <span><i style={{ background: CLASS_COLOR[1] }} />Rendah–menengah</span>
+      <span><i style={{ background: CLASS_COLOR[2] }} />Menengah–tinggi</span>
+      <span><i style={{ background: CLASS_COLOR[3] }} />Dingin</span>
+      <span><i style={{ background: "#E2672E" }} />Sangat dingin</span>
+    </figcaption>
+  </figure>;
+}
+
 function visualTop(visual: LiveVisual) {
   return visual.name ?? visual.alternatives[0];
 }
 
-function Answer({ fusion, visual }: { fusion: Fusion; visual: LiveVisual }) {
+function Answer({ fusion, visual, weather, sky }: { fusion: Fusion; visual: LiveVisual; weather?: WeatherData; sky?: SkyData }) {
   const before = visual.scores ?? {};
   const rows = Object.entries(fusion.scores).sort((a, b) => b[1] - a[1]).slice(0, 3);
   return <div className="live-genus">
+    <CheckSteps weather={weather} sky={sky} />
     <span className="live-certainty" data-level={fusion.certainty}>{fusion.certainty}</span>
     <h3>{fusion.name}</h3>
     <p>{fusion.reason}</p>
     {fusion.alternatives.length > 0 && <p><strong>Kemungkinan lain</strong> · {fusion.alternatives.join(", ")}</p>}
     {fusion.changed && <p className="fine">Dugaan awal dari foto: {visualTop(visual)}. Jawaban diubah setelah dicek dengan data di sekitar Anda.</p>}
     {fusion.distanceKm && <p className="fine">Jika benar {fusion.name}, awan yang Anda potret kira-kira {km(fusion.distanceKm[0])}–{km(fusion.distanceKm[1])} km dari Anda.</p>}
+    {sky?.satellite && <RingMap rings={sky.satellite.rings} band={fusion.distanceKm} name={fusion.name} />}
+    <div className="score-bars" aria-label="Skor sebelum dan sesudah dicek">
+      {rows.map(([name, value], i) => <div key={name}>
+        <div className="row-head"><span>{name}</span><span className="mono">foto {percent(before[name] ?? 0)} → {percent(value)}</span></div>
+        <div className="track" aria-hidden="true">
+          <span className="before" style={{ width: percent(before[name] ?? 0) }} />
+          <span className="after" style={{ width: percent(value), animationDelay: 0.6 + i * 0.15 + "s" }} />
+        </div>
+      </div>)}
+    </div>
     <details>
       <summary>Bagaimana hasil ini dicek?</summary>
-      <dl className="live-scores">
-        {rows.map(([name, value]) => <div key={name}>
-          <dt>{name}</dt>
-          <dd>foto {percent(before[name] ?? 0)} → setelah dicek {percent(value)}</dd>
-        </div>)}
-      </dl>
       <ul className="features">{fusion.evidence.map(text => <li key={text}>{text}</li>)}</ul>
       <p className="fine">Persentase ini skor pembanding yang belum dikalibrasi sebagai peluang benar. Bobot data sekitar ditetapkan dari pengetahuan meteorologi dan belum diuji dengan foto berlabel ahli.</p>
     </details>
@@ -103,7 +169,7 @@ export default function LiveFindings({ result }: { result: LiveResult }) {
   }
 
   return <>
-    {fusion ? <Answer fusion={fusion} visual={visual} /> : <div className="live-genus">
+    {fusion ? <Answer fusion={fusion} visual={visual} weather={weather} sky={sky} /> : <div className="live-genus">
       <h3>{visual.name || "Beberapa kemungkinan"}</h3>
       <p>Keyakinan visual {visual.confidence}. {visual.message}</p>
       {visual.alternatives.length > 0 && <p>

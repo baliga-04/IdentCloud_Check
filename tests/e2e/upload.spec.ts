@@ -77,8 +77,10 @@ test("Semua filter sesuai isi katalog, detail tetap terbaca setelah perubahan uk
     const chip = filters.getByRole("button", {name:value, exact:true});
     await chip.click();
     await expect(chip).toHaveAttribute("aria-pressed", "true");
-    const expected = catalog.filter(c => value === "Semua" || c.level === value).map(c => c.name);
-    await expect(page.locator(".entry-name")).toHaveText(expected);
+    // The catalog is laid out by altitude, so compare the set of genera, not catalog order.
+    const expected = catalog.filter(c => value === "Semua" || c.level === value).map(c => c.name).sort();
+    await expect(page.locator(".entry-name")).toHaveCount(expected.length);
+    expect((await page.locator(".entry-name").allTextContents()).map(t => t.trim()).sort()).toEqual(expected);
   }
   const trigger = page.locator(".entry").filter({hasText:"Cumulonimbus"}).first();
   await trigger.focus();
