@@ -19,6 +19,8 @@ export type LiveVisual = {
   confidence: "kuat" | "terbatas" | "tidak cukup";
   features: string[];
   message: string;
+  // A light-hearted remark when the photo does not show the sky.
+  quip?: string;
   // Model softmax over the ten genera, before any meteorological reweighting.
   scores?: Record<string, number>;
 };

@@ -4,7 +4,8 @@ import { InferenceSession, Tensor } from "onnxruntime-node";
 import type { Analysis } from "./contract";
 import { SIDE } from "./photo";
 
-import {type Head,labels,area,checkScene,interpret,classifyTokens} from "./classifier";
+import {type Head,labels,area,checkScene,classifySky} from "./classifier";
+import { sceneQuip } from "./sass";
 export {checkScene,interpret,classifyTokens} from "./classifier";
 let session: Promise<[InferenceSession, Head]> | undefined;
 
@@ -37,6 +38,7 @@ export async function analyze(pixels: Buffer, signal: AbortSignal, strict = fals
     message: "Demo saja. Contoh tetap ini tidak berasal dari analisis foto Anda.",
   };
   const rejected = checkScene(pixels);
+  if (rejected?.status === "not_sky") return { ...rejected, quip: sceneQuip(new Uint8Array(pixels)).text };
   if (rejected) return rejected;
   const [model, head] = await getSession();
   signal.throwIfAborted();
@@ -51,5 +53,6 @@ export async function analyze(pixels: Buffer, signal: AbortSignal, strict = fals
   signal.throwIfAborted();
   const output = result.last_hidden_state;
   if (output.type !== "float32" || !(output.data instanceof Float32Array)) throw new Error("Invalid model type");
-  return interpret(classifyTokens(output.data, head), strict);
+  const verdict = classifySky(output.data, head, strict);
+  return verdict.status === "not_sky" ? { ...verdict, quip: sceneQuip(new Uint8Array(pixels)).text } : verdict;
 }

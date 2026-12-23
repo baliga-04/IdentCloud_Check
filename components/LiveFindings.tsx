@@ -165,7 +165,10 @@ function Answer({ fusion, visual, weather, sky }: { fusion: Fusion; visual: Live
 export default function LiveFindings({ result }: { result: LiveResult }) {
   const { visual, weather, check, unavailable, sky, fusion } = result;
   if (!visual.name && !visual.alternatives.length) {
-    return <p className="notice" role="alert">{visual.message}</p>;
+    return <div role="alert">
+      {visual.quip && <p className="quip">{visual.quip}</p>}
+      <p className="notice">{visual.message}</p>
+    </div>;
   }
 
   return <>

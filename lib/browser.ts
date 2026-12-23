@@ -1,4 +1,5 @@
-import { area, SIDE, checkScene, classifyTokens, interpret, type Head } from "./classifier";
+import { area, SIDE, checkScene, classifySky, type Head } from "./classifier";
+import { sceneQuip } from "./sass";
 import type { Region } from "./regions";
 import { asset } from "./base";
 
@@ -36,9 +37,11 @@ export async function analyzeBrowser(image: HTMLImageElement, strict: boolean, s
   signal.throwIfAborted();
   const {pixels, data} = readBrowserFrame(image);
   const rejected = checkScene(pixels);
+  if (rejected?.status === "not_sky") return { ...rejected, quip: sceneQuip(pixels, { hour: new Date().getHours() }).text };
   if (rejected) return rejected;
   const {tokens, head} = await runBrowserModel(data, signal, progress);
-  return interpret(classifyTokens(tokens, head), strict);
+  const result = classifySky(tokens, head, strict);
+  return result.status === "not_sky" ? { ...result, quip: sceneQuip(pixels, { hour: new Date().getHours() }).text } : result;
 }
 
 export function readBrowserFrame(image: HTMLImageElement, crop?: Region) {

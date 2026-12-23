@@ -87,7 +87,7 @@ export async function analyzeLive(
       Math.max(image.naturalWidth, image.naturalHeight) > 1920) throw Error("Ukuran gambar kamera tidak sesuai.");
   // Keep the original visual decision on weather retry. No visual output in progress callbacks.
   const visual = previous ?? await (await import("./live-visual")).inspectLivePhoto(image,
-    AbortSignal.any([signal, AbortSignal.timeout(180_000)]), progress);
+    AbortSignal.any([signal, AbortSignal.timeout(180_000)]), progress, { elevation, hour: new Date(capture.capturedAt).getHours() });
   signal.throwIfAborted();
   if (!visual.name && !visual.alternatives.length) {
     return { visual, check: { status: unknown, explanation: visual.message } };

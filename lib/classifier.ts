@@ -78,6 +78,24 @@ export function poolTokens(tokens: Float32Array) {
   return vector;
 }
 
+// Lower 2.5th percentile of cosine similarity to head.center in the training
+// split. Recompute with scripts/train.py if the model or training set changes.
+export const MIN_SIMILARITY = 0.8749736711970637;
+
+export function resemblesTrainingSky(vector: Float32Array, head: Head) {
+  const dot = vector.reduce((sum, value, i) => sum + value * head.center[i], 0);
+  const norm = Math.hypot(...vector) * Math.hypot(...head.center);
+  return norm > 0 && dot / norm >= MIN_SIMILARITY;
+}
+
+const unlike = "Pola foto terlalu berbeda dari contoh langit yang dikenal. Penuhi bingkai dengan langit, jauh dari bangunan dan pohon.";
+// Gallery and server paths: refuse photos far from every training sky before ranking genera.
+export function classifySky(tokens: Float32Array, head: Head, strict: boolean): Analysis {
+  const vector = poolTokens(tokens);
+  if (!resemblesTrainingSky(vector, head)) return { mode: "local", status: "not_sky", alternatives: [], message: unlike };
+  return interpret(classifyFeatures(vector, head), strict);
+}
+
 export function classifyFeatures(vector: Float32Array, head: Head) {
   const centered = head.center.map((value, j) => vector[j] - value);
   const scale = Math.hypot(...centered) || 1;

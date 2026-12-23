@@ -232,3 +232,11 @@ dialog::backdrop { background: #061932a8; }
   :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* A playful remark when a photo does not show the sky; the plain advice follows it. */
+.panel .quip {
+  font-family: "Space Grotesk Variable", sans-serif; font-size: 20px; line-height: 1.4; font-weight: 600;
+  color: var(--ink); padding-left: 14px; position: relative; animation: quip-in .5s cubic-bezier(.3,1.4,.5,1) backwards;
+}
+.panel .quip::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--accent); }
+.panel .quip + .notice, .panel .quip + p { margin-top: 10px; }
+@keyframes quip-in { from { opacity: 0; transform: translateY(8px) rotate(-1deg); } }

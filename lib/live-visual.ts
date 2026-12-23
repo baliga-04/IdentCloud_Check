@@ -1,25 +1,18 @@
 import { readBrowserFrame, runBrowserModel } from "./browser";
 import { catalog } from "./catalog";
-import { area, checkScene, classifyFeatures, interpret, labels, poolTokens, type Head } from "./classifier";
+import { area, checkScene, classifyFeatures, interpret, labels, poolTokens, resemblesTrainingSky } from "./classifier";
 import type { LiveVisual } from "./live-contract";
 import { minSide, type Region } from "./regions";
+import { sceneQuip, type SceneHints } from "./sass";
 
-type Frame = { features: string[]; issue?: string };
+type Frame = { features: string[]; issue?: string; quip?: string };
 type Sample = { position: string; name: string };
 type Progress = (message: string) => void;
 
-// Lower 2.5th percentile of cosine similarity to head.center in the training
-// split. Recompute with scripts/train.py if the model or training set changes.
-const MIN_SIMILARITY = 0.8749736711970637;
-
-export function resemblesTrainingSky(vector: Float32Array, head: Head) {
-  const dot = vector.reduce((sum, value, i) => sum + value * head.center[i], 0);
-  const norm = Math.hypot(...vector) * Math.hypot(...head.center);
-  return norm > 0 && dot / norm >= MIN_SIMILARITY;
-}
+export { resemblesTrainingSky } from "./classifier";
 
 // Describe measurements separately from the genus traits suggested for inspection.
-export function inspectFrame(pixels: Uint8Array): Frame {
+export function inspectFrame(pixels: Uint8Array, hints?: SceneHints): Frame {
   if (pixels.length !== area * 3) throw Error("Ukuran bingkai tidak sesuai.");
   let dark = 0, clipped = 0, blue = 0, neutral = 0, top = 0, bottom = 0;
   for (let i = 0; i < area; i++) {
@@ -32,10 +25,11 @@ export function inspectFrame(pixels: Uint8Array): Frame {
     if (i < area / 2) top += light;
     else bottom += light;
   }
-  if (dark > area / 3) return { features: [], issue: "Foto terlalu gelap atau langit terhalang. Cari pandangan yang lebih terang dan terbuka." };
-  if (clipped > area / 3) return { features: [], issue: "Bagian yang terlalu terang menutupi detail. Ubah arah kamera untuk menghindari silau." };
+  const quip = () => hints ? sceneQuip(pixels, hints).text : undefined;
+  if (dark > area / 3) return { features: [], issue: "Foto terlalu gelap atau langit terhalang. Cari pandangan yang lebih terang dan terbuka.", quip: quip() };
+  if (clipped > area / 3) return { features: [], issue: "Bagian yang terlalu terang menutupi detail. Ubah arah kamera untuk menghindari silau.", quip: quip() };
   const rejected = checkScene(pixels, true);
-  if (rejected) return { features: [], issue: rejected.message };
+  if (rejected) return { features: [], issue: rejected.message, quip: rejected.status === "not_sky" ? quip() : undefined };
 
   const features: string[] = [];
   if (neutral > area / 2) features.push("Warna putih dan kelabu mendominasi foto.");
@@ -50,8 +44,8 @@ export function inspectFrame(pixels: Uint8Array): Frame {
   return { features };
 }
 
-function withheld(message: string): LiveVisual {
-  return { alternatives: [], features: [], confidence: "tidak cukup", message };
+function withheld(message: string, quip?: string): LiveVisual {
+  return { alternatives: [], features: [], confidence: "tidak cukup", message, ...(quip ? { quip } : {}) };
 }
 
 export function describePrediction(scores: number[], features: string[], samples: Sample[]): LiveVisual {
@@ -105,17 +99,18 @@ function splitFrame(width: number, height: number): Array<Region & {position: st
   ];
 }
 
-export async function inspectLivePhoto(image: HTMLImageElement, signal: AbortSignal, progress: Progress): Promise<LiveVisual> {
+export async function inspectLivePhoto(image: HTMLImageElement, signal: AbortSignal, progress: Progress, hints: SceneHints = {}): Promise<LiveVisual> {
   signal.throwIfAborted();
   const { naturalWidth: width, naturalHeight: height } = image;
   if (Math.min(width, height) < minSide || Math.max(width, height) > 8192 || width * height > 25_000_000) {
     return withheld("Ukuran foto kamera tidak sesuai. Ambil ulang foto.");
   }
   const { pixels, data } = readBrowserFrame(image);
-  const frame = inspectFrame(pixels);
-  if (frame.issue) return withheld(frame.issue);
+  const frame = inspectFrame(pixels, hints);
+  if (frame.issue) return withheld(frame.issue, frame.quip);
   const scores = await classify(data, signal, progress);
-  if (!scores) return withheld("Pola foto terlalu berbeda dari contoh langit yang dikenal. Penuhi bingkai dengan langit, jauh dari bangunan dan pohon.");
+  if (!scores) return withheld("Pola foto terlalu berbeda dari contoh langit yang dikenal. Penuhi bingkai dengan langit, jauh dari bangunan dan pohon.",
+    sceneQuip(pixels, hints).text);
 
   const samples: Sample[] = [];
   if (interpret(scores).status !== "contrail") {

@@ -63,7 +63,11 @@ Ringkasan **Kondisi awan menurut satelit & BMKG** memakai data yang sama. Ringka
 
 ## Reproduksi dan batas evaluasi
 
-[Skrip pelatihan](../scripts/train.py) mencetak ambang kemiripan kamera, sekitar 0,874974, dari persentil 2,5 pada 2.757 foto latih. Pilihan persentil dibuat selama pengembangan setelah melihat beberapa contoh katalog. Hitung ulang dan perbarui `MIN_SIMILARITY` di [live-visual.ts](../lib/live-visual.ts) bila model atau data latih berubah.
+[Skrip pelatihan](../scripts/train.py) mencetak ambang kemiripan kamera, sekitar 0,874974, dari persentil 2,5 pada 2.757 foto latih. Pilihan persentil dibuat selama pengembangan setelah melihat beberapa contoh katalog. Hitung ulang dan perbarui `MIN_SIMILARITY` di [classifier.ts](../lib/classifier.ts) bila model atau data latih berubah. Penyaring yang sama kini juga dipakai pada unggahan galeri, di peramban maupun server.
+
+## Respons untuk foto yang bukan langit
+
+Jika foto ditolak sebagai bukan langit, aplikasi menampilkan satu kalimat jenaka di atas saran praktisnya. [sass.ts](../lib/sass.ts) menebak konteksnya dari statistik warna sederhana, sudut kamera, dan jam: kamera menunduk lebih dari 10°, gelap (malam bila pukul 19.00–05.00), silau, warna kulit terkumpul di tengah bingkai (swafoto), dominan hijau, warna hangat tanpa biru (sering makanan), netral tanpa biru (dinding atau plafon), kamera mendatar, atau umum. Setiap konteks punya beberapa kalimat yang dipilih acak tanpa mengulang kalimat sebelumnya, dan sebagian menyisipkan jam atau sudut kamera. Ini tebakan heuristik tentang isi foto, bukan penilaian atas orangnya. Kalimatnya sengaja tidak menyinggung penampilan.
 
 Pada vektor uji yang tersedia, penyaring kemiripan ini sendiri menahan 17 dari 706 contoh, termasuk 7 dari 667 foto berlabel genus awan. Angka ini mengukur banyaknya contoh yang tertahan. Data uji tersebut tidak mengukur keberhasilan menyaring semua foto nonlangit atau akurasi pemeriksaan cuaca.
 

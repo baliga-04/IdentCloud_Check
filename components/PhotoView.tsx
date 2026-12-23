@@ -239,6 +239,7 @@ export default function PhotoView({ photo, reference, roboflow, onPick, onDetail
                 <Columns2 />Bandingkan {genera.length} perkiraan genus antararea
               </button>}
             </div>}
+            {result.quip && <p className="quip">{result.quip}</p>}
             <p>{result.message}</p>
             {result.mode !== "demo" && <div className="region-followup">
               <div className="row">
