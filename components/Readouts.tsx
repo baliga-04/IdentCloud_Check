@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // A worked example of what the live check reads, from the integration test of 23 Dec 2026.
 const reads = [
@@ -10,21 +10,30 @@ const reads = [
 
 export default function Readouts() {
   const [t, setT] = useState(1);
+  const box = useRef<HTMLElement>(null);
+  // Counts up when the strip scrolls into view, which on phones is after the hero.
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     let frame = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - start) / 1400);
-      setT(1 - Math.pow(1 - k, 3));
-      if (k < 1) frame = requestAnimationFrame(step);
+    const run = () => {
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - start) / 1400);
+        setT(1 - Math.pow(1 - k, 3));
+        if (k < 1) frame = requestAnimationFrame(step);
+      };
+      setT(0);
+      frame = requestAnimationFrame(step);
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    const watch = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { watch.disconnect(); run(); }
+    }, { threshold: 0.4 });
+    if (box.current) watch.observe(box.current);
+    return () => { watch.disconnect(); cancelAnimationFrame(frame); };
   }, []);
   const show = (value: number, digits: number) => (value < 0 ? "−" : "") +
     Math.abs(value * t).toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  return <section className="wrap readouts" aria-labelledby="readouts-title">
+  return <section ref={box} className="wrap readouts" aria-labelledby="readouts-title">
     <h2 id="readouts-title" className="sr-only">Contoh pengecekan langit</h2>
     <dl>
       {reads.map(item => <div key={item.label}>

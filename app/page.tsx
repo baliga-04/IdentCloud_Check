@@ -18,6 +18,7 @@ import Journal from "@/components/Journal";
 import type { Analysis } from "@/lib/contract";
 import { asset } from "@/lib/base";
 import SkyCard from "@/components/SkyCard";
+import Logo from "@/components/Logo";
 import Readouts from "@/components/Readouts";
 import AltitudeCatalog from "@/components/AltitudeCatalog";
 import AboutPage from "@/components/AboutPage";
@@ -30,7 +31,7 @@ const photoUrl = (cloud: Cloud) => asset("/clouds/" + cloud.name.toLowerCase() +
 type Draft = { photo: File; analysis: Analysis; area?: string };
 
 function Brand() {
-  return <a className="brand" href="#identifikasi"><CloudSun strokeWidth={2.1} />IdentCloud</a>;
+  return <a className="brand" href="#identifikasi"><Logo />IdentCloud</a>;
 }
 
 function About({ onPick, guide, roboflow }: { onPick: () => void; guide: boolean; roboflow: boolean }) {

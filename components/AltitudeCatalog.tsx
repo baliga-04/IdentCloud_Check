@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { catalog, type Cloud } from "@/lib/catalog";
 import { asset } from "@/lib/base";
 
@@ -39,7 +39,8 @@ export default function AltitudeCatalog({ filter, onDetail }: { filter: string; 
       {rows.map(row => {
         const clouds = row.names.map(byName).filter(shown);
         return clouds.length > 0 && <section key={row.band} className="band" data-band={row.band} aria-label={"Lapisan " + row.band.toLowerCase()}>
-          <h3><span className="disp">{row.band}</span><span className="mono">{row.range}</span></h3>
+          <h3><span className="disp">{row.band}</span><span className="mono">{row.range}</span>
+            {clouds.length > 1 && <span className="swipe-hint" aria-hidden="true">geser<ArrowRight /></span>}</h3>
           <ul className="gallery">{clouds.map(cloud => <Entry key={cloud.name} cloud={cloud} onDetail={onDetail} />)}</ul>
         </section>;
       })}

@@ -114,3 +114,61 @@ svg.inline { display: inline; width: 18px; height: 18px; vertical-align: -3px; m
   .readouts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .segmented button { padding: 0 9px; font-size: 12px; }
 }
+
+/* Animated logo. --sun and --ray follow the sky palette. */
+:root { --sun: #F5B03A; --ray: #F5B03A; }
+:root[data-time=pagi], :root[data-time=senja] { --sun: #F07F3C; --ray: #F07F3C; }
+:root[data-time=malam] { --sun: #DCE8FF; --ray: transparent; }
+.brand .logo-mark { width: 40px; height: 40px; overflow: visible; }
+.logo-rays line { stroke: var(--ray); stroke-width: 2.4; stroke-linecap: round; transition: stroke .6s ease; }
+.logo-rays { transform-box: view-box; transform-origin: 25px 13px; animation: logo-spin 24s linear infinite; }
+.logo-disc { fill: var(--sun); transition: fill .6s ease; }
+.logo-sun { transform-box: view-box; transform-origin: 25px 13px; animation: logo-rise 1s cubic-bezier(.2,.8,.2,1) backwards; }
+.logo-cloud { fill: var(--ground); stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; animation: logo-bob 4s ease-in-out infinite alternate, logo-in .8s cubic-bezier(.2,.8,.2,1) backwards; transition: fill .6s ease; }
+.brand:hover .logo-rays, .brand:active .logo-rays { animation-duration: 2.4s; }
+.brand:active .logo-cloud { animation: logo-hop .4s ease; }
+.brand:active { transform: scale(.96); }
+@keyframes logo-spin { to { transform: rotate(360deg); } }
+@keyframes logo-bob { from { transform: translateY(0); } to { transform: translateY(-1.6px); } }
+@keyframes logo-rise { from { transform: translateY(10px) scale(.4); opacity: 0; } }
+@keyframes logo-in { from { transform: translateX(-8px); opacity: 0; } }
+@keyframes logo-hop { 40% { transform: translateY(-4px); } }
+
+/* Compact sticky header; it gains a line and shrinks once the page scrolls. */
+.topbar { position: sticky; top: 0; background: var(--ground); transition: background-color .6s ease; }
+@supports (animation-timeline: scroll()) {
+  .topbar header { animation: header-compact linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+  @keyframes header-compact { to { min-height: 60px; } }
+}
+
+/* Touch feedback everywhere it matters. */
+.pill:active, .chip:active, .segmented button:active, .sky-spot:active, .shortcuts button:active, .entry:active { transform: scale(.96); }
+.sky-callout-text { animation: callout-in .45s ease backwards; }
+@keyframes callout-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* The hero photo eases back as it scrolls away. */
+@supports (animation-timeline: view()) {
+  .sky-card { animation: card-out linear both; animation-timeline: view(); animation-range: exit 0% exit 80%; }
+  @keyframes card-out { to { transform: scale(.92); opacity: .55; } }
+}
+
+/* Phones: each altitude band becomes a swipeable row with snap points. */
+.swipe-hint { display: none; }
+@media (max-width: 630px) {
+  .band .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 74%; grid-template-columns: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; gap: 12px;
+    margin-inline: -14px; padding: 2px 14px 8px; scrollbar-width: none; }
+  .band .gallery::-webkit-scrollbar { display: none; }
+  .band .gallery li { scroll-snap-align: start; }
+  .swipe-hint { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .swipe-hint svg { width: 14px; height: 14px; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateX(4px); } }
+  .brand .logo-mark { width: 34px; height: 34px; }
+}
+#identifikasi, #katalog, .about { scroll-margin-top: 84px; }
+@media (max-width: 630px) {
+  .sky-card { aspect-ratio: 1 / 1; }
+  .sky-callout { left: 10px; right: 10px; bottom: 10px; padding: 10px 12px; font-size: 13px; gap: 6px; }
+  .sky-callout strong { font-size: 16px; }
+  .sky-callout-side { flex-direction: row; align-items: center; gap: 10px; width: 100%; justify-content: space-between; }
+}
