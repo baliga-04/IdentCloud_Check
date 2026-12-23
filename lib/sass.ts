@@ -3,7 +3,7 @@
 // Heuristics only: a guess at what the photo shows, never a claim about the person.
 import { area, SIDE } from "./classifier";
 
-export type SceneKind = "orang" | "bawah" | "malam" | "gelap" | "silau" | "hijau" | "hangat" | "ruangan" | "mendatar" | "umum";
+export type SceneKind = "orang" | "bawah" | "malam" | "gelap" | "silau" | "hijau" | "hangat" | "plafon" | "barang" | "mendatar" | "umum";
 export type SceneHints = { elevation?: number; hour?: number };
 export type Quip = { kind: SceneKind; text: string };
 
@@ -55,12 +55,20 @@ const lines: Record<SceneKind, string[]> = {
     "Kalau ini makanan, semoga enak. Kalau ini awan, langitmu sedang sangat aneh.",
     "Kami tidak menilai rasa. Kami menilai awan, dan di sini tidak ada awan.",
   ],
-  ruangan: [
+  plafon: [
     "Langit-langit kamar bukan langit. Namanya saja yang mirip.",
     "Sepertinya kamu di dalam ruangan. Awan jarang masuk tanpa izin.",
-    "Dinding dan plafon terdeteksi. Langitnya tidak akan ke mana-mana, keluarlah sebentar.",
+    "Plafon terdeteksi. Langitnya tidak akan ke mana-mana, keluarlah sebentar.",
     "Lampu dan kipas angin bukan Cirrus, meskipun sama-sama di atas kepala.",
     "Langkah pertama memotret awan: buka pintu.",
+  ],
+  barang: [
+    "Ini lebih mirip lantai dan barang-barang daripada langit. Awan jarang tergeletak di bawah.",
+    "Kami melihat benda-benda, bukan awan. Awan tidak pernah lupa dirapikan.",
+    "Sudut pandang yang menarik, tapi terlalu dekat ke tanah. Awan mulai dari ratusan meter di atas kepala.",
+    "Foto ini lebih cocok untuk katalog barang daripada katalog awan.",
+    "Langitnya ada di arah yang berlawanan. Coba angkat kameranya, pelan-pelan saja.",
+    "Barang-barang ini tidak akan melayang jadi awan, seberapa lama pun ditunggu.",
   ],
   mendatar: [
     "Kamera menghadap lurus ke depan. Gedung dan pohon memang tinggi, tapi belum setinggi awan.",
@@ -76,11 +84,12 @@ const lines: Record<SceneKind, string[]> = {
   ],
 };
 
-type Stats = { mean: number; dark: number; clipped: number; blue: number; green: number; warm: number; neutral: number; skinCenter: number; skinEdge: number };
+type Stats = { mean: number; dark: number; clipped: number; blue: number; green: number; warm: number; neutral: number; skinCenter: number; skinEdge: number; texture: number };
 
 export function sceneStats(pixels: Uint8Array): Stats {
   if (pixels.length !== area * 3) throw Error("Ukuran bingkai tidak sesuai.");
-  let light = 0, dark = 0, clipped = 0, blue = 0, green = 0, warm = 0, neutral = 0, skin = 0, center = 0, edgeSkin = 0;
+  let light = 0, dark = 0, clipped = 0, blue = 0, green = 0, warm = 0, neutral = 0, skin = 0, center = 0, edgeSkin = 0, texture = 0;
+  const luma = (k: number) => 0.299 * pixels[3 * k] + 0.587 * pixels[3 * k + 1] + 0.114 * pixels[3 * k + 2];
   for (let i = 0; i < area; i++) {
     const r = pixels[3 * i], g = pixels[3 * i + 1], b = pixels[3 * i + 2];
     const y = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -92,6 +101,7 @@ export function sceneStats(pixels: Uint8Array): Stats {
     if (r > 120 && r > g + 15 && g > b + 5) warm++;
     if (y >= 45 && Math.max(r, g, b) - Math.min(r, g, b) < 28) neutral++;
     const x = i % SIDE, row = (i - x) / SIDE;
+    if (x > 0 && row > 0) texture += Math.abs(y - luma(i - 1)) + Math.abs(y - luma(i - SIDE));
     const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
     const isSkin = y > 60 && cb >= 77 && cb <= 127 && cr >= 137 && cr <= 173;
     if (x >= SIDE / 4 && x < SIDE * 3 / 4 && row >= SIDE / 5 && row < SIDE * 4 / 5) {
@@ -100,7 +110,8 @@ export function sceneStats(pixels: Uint8Array): Stats {
     } else if (isSkin) edgeSkin++;
   }
   return { mean: light / area, dark: dark / area, clipped: clipped / area, blue: blue / area, green: green / area,
-    warm: warm / area, neutral: neutral / area, skinCenter: skin / center, skinEdge: edgeSkin / (area - center) };
+    warm: warm / area, neutral: neutral / area, skinCenter: skin / center, skinEdge: edgeSkin / (area - center),
+    texture: texture / ((SIDE - 1) * (SIDE - 1)) };
 }
 
 export function sceneKind(stats: Stats, hints: SceneHints = {}): SceneKind {
@@ -112,7 +123,11 @@ export function sceneKind(stats: Stats, hints: SceneHints = {}): SceneKind {
   if (stats.skinCenter > 0.25 && stats.skinEdge < stats.skinCenter * 0.6) return "orang";
   if (stats.green > 0.3) return "hijau";
   if (stats.warm > 0.3 && stats.blue < 0.06) return "hangat";
-  if (stats.blue < 0.05 && stats.neutral > 0.35) return "ruangan";
+  // Grey without blue: a bright, smooth, evenly lit frame reads as a ceiling; anything darker or
+  // busier reads as a floor or objects, so the reply does not assume which way the camera faced.
+  if (stats.blue < 0.05 && stats.neutral > 0.35) {
+    return stats.mean > 150 && stats.texture < 8 && stats.dark < 0.1 ? "plafon" : "barang";
+  }
   if (elevation !== undefined && elevation < 20) return "mendatar";
   return "umum";
 }

@@ -18,7 +18,10 @@ test("Konteks foto bukan langit ditebak dari warna, sudut kamera, dan jam", () =
   assert.equal(kind(solid([255, 255, 255])), "silau");
   assert.equal(kind(solid([60, 150, 50])), "hijau");
   assert.equal(kind(solid([200, 120, 60])), "hangat");
-  assert.equal(kind(solid([200, 198, 192])), "ruangan");
+  assert.equal(kind(solid([200, 198, 192])), "plafon");
+  // A darker, textured grey frame (floor, shoes, clutter) is not taken for a ceiling.
+  const floor = frame((x, y) => ((x * 7 + y * 13) % 23 < 5 ? [40, 38, 42] : [150, 140, 128]));
+  assert.equal(kind(floor), "barang");
   const face = frame((x, y) => x > 60 && x < 164 && y > 50 && y < 180 ? [214, 160, 130] : [90, 110, 160]);
   assert.equal(kind(face), "orang");
   assert.equal(kind(solid([200, 198, 192]), { elevation: -40 }), "bawah");
@@ -38,7 +41,7 @@ test("Respons acak, berganti, dan mengisi jam atau sudut kamera", () => {
   }
   assert.ok(seen.size >= 3);
   // A fixed random value still never repeats the previous line.
-  assert.notEqual(quipFor("ruangan", {}, () => 0), quipFor("ruangan", {}, () => 0));
+  assert.notEqual(quipFor("barang", {}, () => 0), quipFor("barang", {}, () => 0));
   const down = quipFor("bawah", { elevation: -37 }, () => 0);
   assert.match(down, /37°/);
   assert.doesNotMatch(quipFor("malam", { hour: 23 }, () => 0) + quipFor("malam", {}, () => 0.99), /\{jam\}|\{sudut\}/);
