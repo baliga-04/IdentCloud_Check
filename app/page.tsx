@@ -22,6 +22,7 @@ import Logo from "@/components/Logo";
 import Readouts from "@/components/Readouts";
 import AltitudeCatalog from "@/components/AltitudeCatalog";
 import AboutPage from "@/components/AboutPage";
+import CatalogPage from "@/components/CatalogPage";
 import { TimeSwitch, useSkyTime } from "@/components/SkyTime";
 
 type Panel = "camera" | "live" | "guide" | "about" | "example" | { photo: File; id: number; reference?: Cloud } | { error: string };
@@ -88,14 +89,18 @@ export default function Home() {
   const entries = catalog.filter((cloud) => filter === "Semua" || cloud.level === filter);
   const sky = useSkyTime();
   // #tentang shows the About page; every other address shows the home page.
-  const [view, setView] = useState<"home" | "tentang">("home");
+  // #katalog and #awan-<genus> show the Katalog page.
+  const [view, setView] = useState<"home" | "tentang" | "katalog">("home");
   useEffect(() => {
     const follow = () => {
-      const next = location.hash === "#tentang" ? "tentang" : "home";
+      const hash = location.hash;
+      const next = hash === "#tentang" ? "tentang" : hash === "#katalog" || hash.startsWith("#awan-") ? "katalog" : "home";
       setView(previous => {
         if (previous !== next) window.scrollTo({ top: 0 });
         return next;
       });
+      // The section exists only after the Katalog page renders, so wait a moment before scrolling.
+      if (hash.startsWith("#awan-")) window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 80);
     };
     follow();
     window.addEventListener("hashchange", follow);
@@ -191,7 +196,7 @@ export default function Home() {
               setMenu(false);
             }}>
             <a href="#identifikasi" className={view === "home" ? "current" : undefined}>Identifikasi</a>
-            <a href="#katalog">Katalog awan</a>
+            <a href="#katalog" className={view === "katalog" ? "current" : undefined}>Katalog awan</a>
             <a href="#tentang" className={view === "tentang" ? "current" : undefined}>Tentang</a>
             <a href="https://baliga-04.github.io/website/" target="_blank" rel="noopener noreferrer" className="weather-link">Peta Cuaca<ArrowUpRight /></a>
             <button onClick={() => setPanel("about")}>Cara kerja</button>
@@ -199,7 +204,8 @@ export default function Home() {
           </nav>
         </header>
       </div>
-      {view === "tentang" ? <main><AboutPage /></main> : <main>
+      {view === "tentang" ? <main><AboutPage /></main>
+        : view === "katalog" ? <main><CatalogPage onTry={example} onCompare={names => compare(names)} /></main> : <main>
         <section className="hero" id="identifikasi" aria-labelledby="title"
           onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDrag(true); }}
           onDragLeave={(event) => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDrag(false); }}
@@ -236,11 +242,12 @@ export default function Home() {
           <button onClick={() => { setPractice([]); setTool("quiz"); }}><GraduationCap />Kuis awan</button>
           {inBrowser && <button onClick={() => setTool("offline")}><Download />Mode offline</button>}
         </section>
-        <section id="katalog" className="wrap catalog" aria-labelledby="catalog-title">
+        <section id="sekilas-katalog" className="wrap catalog" aria-labelledby="catalog-title">
           <div className="catalog-head">
             <div>
               <h2 id="catalog-title" className="disp">Katalog awan</h2>
               <p className="catalog-lede">Disusun menurut ketinggian. Semakin ke atas, semakin tinggi lapisannya.</p>
+              <a className="see-all" href="#katalog">Lihat katalog lengkap<ArrowUpRight /></a>
             </div>
             <div className="filters" role="group" aria-label="Saring kelompok awan">
               {groups.map((item) => (

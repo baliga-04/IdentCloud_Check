@@ -165,10 +165,79 @@ svg.inline { display: inline; width: 18px; height: 18px; vertical-align: -3px; m
   @keyframes nudge { 50% { transform: translateX(4px); } }
   .brand .logo-mark { width: 34px; height: 34px; }
 }
-#identifikasi, #katalog, .about { scroll-margin-top: 84px; }
+#identifikasi, #sekilas-katalog, .about, .genus, .catalog-page { scroll-margin-top: 84px; }
 @media (max-width: 630px) {
   .sky-card { aspect-ratio: 1 / 1; }
   .sky-callout { left: 10px; right: 10px; bottom: 10px; padding: 10px 12px; font-size: 13px; gap: 6px; }
   .sky-callout strong { font-size: 16px; }
   .sky-callout-side { flex-direction: row; align-items: center; gap: 10px; width: 100%; justify-content: space-between; }
+}
+
+/* Katalog page */
+.see-all { margin-top: 10px; min-height: 44px; gap: 4px; font-weight: 600; color: var(--accent); }
+.see-all svg { width: 16px; }
+.catalog-page { padding-block: 40px 72px; }
+.catalog-page h1 { margin-top: 12px; font-size: clamp(38px, 5vw, 60px); }
+.catalog-page .lede { margin-top: 18px; max-width: 720px; font-size: 18px; line-height: 1.6; color: var(--muted); }
+.genus-index { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 32px; }
+.genus-index a { display: block; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); transition: transform .3s ease, border-color .3s ease; }
+.genus-index a:hover { transform: translateY(-3px); border-color: var(--accent); }
+.genus-index a:active { transform: scale(.96); }
+.genus-index img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.genus-index span { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px; font-weight: 600; font-size: 14px; }
+.genus-index b { font-weight: 500; font-size: 12px; color: var(--accent); }
+.genus-list { display: grid; gap: 28px; margin-top: 48px; }
+.genus { padding: clamp(18px, 3vw, 32px); border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+@supports (animation-timeline: view()) {
+  .genus { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+}
+.genus-head { display: flex; gap: 16px; align-items: flex-start; }
+.genus-abbr { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--band-1); color: var(--accent); font-size: 20px; font-weight: 500; }
+.genus h2 { font-size: clamp(28px, 3.4vw, 40px); margin-top: 2px; }
+.genus-latin { margin-top: 4px; color: var(--muted); font-size: 15px; }
+.genus-photos { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-top: 20px; }
+.genus-photos img { width: 100%; height: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; display: block; transition: transform .6s ease; }
+.genus-photos figure { overflow: hidden; border-radius: 14px; }
+.genus-photos figure:hover img { transform: scale(1.04); }
+.genus-photos li:first-child img { aspect-ratio: 16 / 10; }
+.genus-photos figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.genus-photos figcaption a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.genus-lede { margin-top: 20px; font-size: 17px; line-height: 1.7; color: var(--ink); max-width: 760px; }
+.genus-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.genus-facts div { padding: 14px 16px; border-radius: 14px; background: var(--band-3); }
+.genus-facts .wide { grid-column: 1 / -1; }
+.genus-facts dt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.genus-facts dt svg { width: 16px; height: 16px; color: var(--accent); }
+.genus-facts dd { margin-top: 6px; font-size: 15px; line-height: 1.6; }
+.genus-facts dd.mono { font-size: 18px; }
+.genus-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+.genus h3 { font-family: "Space Grotesk Variable", sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.genus h3 ~ h3 { margin-top: 18px; }
+.genus .features { color: var(--muted); line-height: 1.7; }
+.species { display: flex; flex-wrap: wrap; gap: 6px; }
+.species li { padding: 4px 12px; border-radius: 100px; border: 1px solid var(--line); font-size: 14px; }
+.lookalikes { display: grid; gap: 10px; }
+.lookalikes li { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); }
+.lookalikes a { min-height: 32px; gap: 4px; font-weight: 600; color: var(--accent); }
+.lookalikes a svg { width: 16px; transition: transform .25s ease; }
+.lookalikes a:hover svg { transform: translateX(3px); }
+.lookalikes p { font-size: 14px; line-height: 1.6; color: var(--muted); margin-top: 2px; }
+.genus-fact { display: flex; gap: 12px; align-items: flex-start; margin-top: 22px; padding: 14px 16px; border-radius: 14px; background: var(--band-2); font-size: 15px; line-height: 1.6; }
+.genus-fact svg { flex: none; color: var(--accent); margin-top: 2px; }
+.genus-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 22px; }
+.catalog-page .legend { margin-top: 32px; }
+@media (max-width: 900px) {
+  .genus-index { grid-template-columns: repeat(10, 132px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter) 8px; }
+  .genus-index::-webkit-scrollbar { display: none; }
+  .genus-index a { scroll-snap-align: start; }
+  .genus-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 630px) {
+  .genus-photos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -18px; padding: 0 18px 4px; }
+  .genus-photos::-webkit-scrollbar { display: none; }
+  .genus-photos li { scroll-snap-align: start; }
+  .genus-photos li:first-child img, .genus-photos img { aspect-ratio: 4 / 3; }
+  .genus-facts { grid-template-columns: 1fr; }
+  .genus-head { gap: 12px; }
+  .genus-abbr { width: 46px; height: 46px; font-size: 17px; }
 }

@@ -171,3 +171,25 @@ test("Pages foto utuh, pilihan area, multi-awan, koreksi, tautan cuaca dan priva
   await expect(page.getByRole("dialog")).toContainText("Belum ada pengamatan");
   expect(transferred).toEqual([]);
 });
+
+test("Pages katalog lengkap: sepuluh genus, tautan langsung, foto berkredit, dan aksesibilitas", async ({ page }) => {
+  await page.goto("/#katalog");
+  await expect(page.getByRole("heading", { level: 1, name: "Mengenal sepuluh jenis awan" })).toBeVisible();
+  await expect(page.locator(".genus")).toHaveCount(catalog.length);
+  await expect(page.locator(".genus-photos figcaption a")).toHaveCount(catalog.length * 2);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+  await page.locator(".genus-index a", { hasText: "Stratus" }).filter({ hasNotText: "Strato" }).filter({ hasNotText: "Nimbo" })
+    .filter({ hasNotText: "Alto" }).filter({ hasNotText: "Cirro" }).click();
+  await expect(page).toHaveURL(/#awan-stratus$/);
+  await expect(page.locator("#awan-stratus")).toBeInViewport();
+  await page.locator("#awan-stratus .lookalikes a", { hasText: "Nimbostratus" }).click();
+  await expect(page.locator("#awan-nimbostratus")).toBeInViewport();
+  await page.goto("/");
+  await page.goto("/#awan-cumulonimbus");
+  await expect(page.locator("#awan-cumulonimbus")).toBeInViewport();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
