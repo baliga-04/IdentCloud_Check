@@ -4,6 +4,7 @@ import { Expand, GraduationCap, ImagePlus, X } from "lucide-react";
 import { catalog } from "@/lib/catalog";
 import { pairFor } from "@/lib/practice";
 import Dialog from "./Dialog";
+import { asset } from "@/lib/base";
 
 const presets = [
   ["Cirrus", "Cirrostratus"],
@@ -47,7 +48,7 @@ export default function Compare({ names, photo, onQuiz }: Props) {
     ? <LocalPhoto file={file} onError={() => {
       setFile(undefined); setZoom(undefined); setError("Foto tidak terbaca. Pilih foto lain.");
     }} />
-    : <Image unoptimized src={"/clouds/"+name.toLowerCase()+".webp"} alt={name} width={720} height={480} />;
+    : <Image unoptimized src={asset("/clouds/"+name.toLowerCase()+".webp")} alt={name} width={720} height={480} />;
   const expand = (name: string) => (
     <button className="compare-image" aria-label={"Perbesar "+name} onClick={() => setZoom(name)}>
       {image(name)}<Expand aria-hidden />

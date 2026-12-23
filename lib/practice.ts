@@ -1,4 +1,5 @@
 import { catalog, type Cloud } from "./catalog";
+import { asset } from "./base";
 
 const pairs: Record<string, string> = {
   Cirrus: "Cirrostratus", Cirrostratus: "Cirrus",
@@ -32,7 +33,7 @@ export function makeQuiz(practice: string[] = []): Question[] {
   return shuffle(deck.slice(0, 5)).map((answer, i) => {
     const choices = focus.includes(answer.name) ? focus : pairFor([answer.name]);
     const others = shuffle(catalog.map(c => c.name).filter(name => !choices.includes(name)));
-    const image = "/clouds/" + sources[i] + answer.name.toLowerCase() + ".webp";
+    const image = asset("/clouds/" + sources[i] + answer.name.toLowerCase() + ".webp");
     return {answer, choices: shuffle([...choices, ...others.slice(0, 2)]), image};
   });
 }

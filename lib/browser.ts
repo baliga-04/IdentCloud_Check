@@ -1,23 +1,24 @@
 import { area, SIDE, checkScene, classifyTokens, interpret, type Head } from "./classifier";
 import type { Region } from "./regions";
+import { asset } from "./base";
 
 type Progress = (message: string) => void;
 const hash = "0dd31785a2713f1113ef2272472165c69d580473dae38d7b47568ac587795e70";
 
 async function loadModel(signal: AbortSignal, progress: Progress) {
-  const base = location.origin + "/ort/1.31.1/";
+  const base = location.origin + asset("/ort/1.31.1/");
   const moduleUrl = base + "ort.wasm.min.mjs";
   const ort: typeof import("onnxruntime-web") = await import(/* webpackIgnore: true */ /* @vite-ignore */ moduleUrl);
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = base;
-  const response = await fetch("/models/head.json", {signal});
+  const response = await fetch(asset("/models/head.json"), {signal});
   if (!response.ok) throw Error("Missing classifier");
   const head: Head = await response.json();
   const bytes = new Uint8Array(94553333);
   const chunk = 20 * 1024 * 1024;
   for (let i = 0; i * chunk < bytes.length; ++i) {
     progress("Memuat model " + (i + 1) + " dari 5…");
-    const res = await fetch("/models/" + hash.slice(0, 12) + "/" + i + ".bin", {signal});
+    const res = await fetch(asset("/models/" + hash.slice(0, 12) + "/" + i + ".bin"), {signal});
     if (!res.ok) throw Error("Missing model");
     bytes.set(new Uint8Array(await res.arrayBuffer()), i * chunk);
   }

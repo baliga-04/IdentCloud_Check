@@ -1,6 +1,7 @@
 name: Terbitkan ke GitHub Pages
 
-# Versi statis: foto dianalisis di peramban. GitHub Pages tidak menjalankan server,
+# Versi statis: foto dianalisis di peramban. Mode offline tidak tersedia di subfolder.
+# Aktifkan dulu: Settings → Pages → Source: GitHub Actions. GitHub Pages tidak menjalankan server,
 # jadi /api/live-weather dan /api/live-sky tidak tersedia di sini.
 on:
   push:
@@ -30,8 +31,13 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci --no-fund --no-audit
+      # Subfolder from the Pages settings, e.g. /IdentCloud_Check. Empty for a user site.
       - run: npm run build:pages
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

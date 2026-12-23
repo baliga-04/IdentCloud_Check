@@ -16,10 +16,11 @@ import Quiz from "@/components/Quiz";
 import Offline from "@/components/Offline";
 import Journal from "@/components/Journal";
 import type { Analysis } from "@/lib/contract";
+import { asset } from "@/lib/base";
 
 type Panel = "camera" | "live" | "guide" | "about" | "example" | { photo: File; id: number; reference?: Cloud } | { error: string };
 const groups = ["Semua", "Tinggi", "Menengah", "Rendah", "Vertikal"] as const;
-const photoUrl = (cloud: Cloud) => "/clouds/" + cloud.name.toLowerCase() + ".webp";
+const photoUrl = (cloud: Cloud) => asset("/clouds/" + cloud.name.toLowerCase() + ".webp");
 
 type Draft = { photo: File; analysis: Analysis; area?: string };
 
@@ -227,7 +228,7 @@ export default function Home() {
               <li key={cloud.name}>
                 <button className="entry" onClick={() => setDetail(cloud)}>
                   <span className="photo">
-                    <Image unoptimized src={`/clouds/thumbs/${cloud.name.toLowerCase()}.webp`} width={680} height={460} alt="" />
+                    <Image unoptimized src={asset(`/clouds/thumbs/${cloud.name.toLowerCase()}.webp`)} width={680} height={460} alt="" />
                   </span>
                   <span className="level">{cloud.level === "Vertikal" ? "Tumbuh vertikal" : "Awan " + cloud.level.toLowerCase()}</span>
                   <span className="entry-name">{cloud.name}<ArrowUpRight /></span>
@@ -241,7 +242,7 @@ export default function Home() {
       </main>
       <footer className="wrap">
         <Brand />
-        <a href="/credits.txt">Kredit foto</a>
+        <a href={asset("/credits.txt")}>Kredit foto</a>
         <a href="#identifikasi">Ke atas<ArrowUp /></a>
       </footer>
 

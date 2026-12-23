@@ -1,3 +1,5 @@
+import { BASE } from "./base";
+
 const INDEX = "identcloud-offline-index";
 const PACK = "identcloud-offline-pack-";
 const MANIFEST = "/offline.json";
@@ -17,8 +19,9 @@ export function isOfflineAsset(url: string) {
   return /^\/(?:assets\/[\w.-]+\.(?:css|m?js|woff2?)|clouds\/(?:(?:thumbs|practice)\/)?[a-z]+\.webp|models\/(?:head\.json|[a-f0-9]{12}\/\d+\.bin)|ort\/[\d.]+\/[\w.-]+\.(?:wasm|mjs)|hero\.webp|icon\.svg|(?:credits|apache-2\.0|[\w-]+-license)\.txt)$/.test(url);
 }
 
+// The service worker and offline pack assume the site root. Not offered in a subfolder.
 function supportsOffline() {
-  return window.isSecureContext && "serviceWorker" in navigator && "caches" in window &&
+  return !BASE && window.isSecureContext && "serviceWorker" in navigator && "caches" in window &&
     "locks" in navigator && !!crypto.subtle;
 }
 
