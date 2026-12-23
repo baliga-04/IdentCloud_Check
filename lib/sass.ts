@@ -71,9 +71,10 @@ const lines: Record<SceneKind, string[]> = {
     "Barang-barang ini tidak akan melayang jadi awan, seberapa lama pun ditunggu.",
   ],
   mendatar: [
-    "Kamera menghadap lurus ke depan. Gedung dan pohon memang tinggi, tapi belum setinggi awan.",
-    "Sudut {sudut}. Sedikit lagi ke atas, awannya ada di sana, menunggu.",
+    "Kamera mengarah hampir lurus ke depan. Orang, gedung, dan pohon memang menarik, tapi belum setinggi awan.",
+    "Kamera mengarah {posisi}. Angkat lebih tinggi, awannya menunggu di atas sana.",
     "Yang di depan itu cakrawala. Awan lebih suka posisi yang lebih tinggi.",
+    "{Posisi}? Awan biasanya ada di atas kepala, bukan setinggi mata.",
   ],
   umum: [
     "Kami sudah melihat dengan saksama. Ini bukan langit, dan kami cukup yakin soal itu.",
@@ -116,7 +117,7 @@ export function sceneStats(pixels: Uint8Array): Stats {
 
 export function sceneKind(stats: Stats, hints: SceneHints = {}): SceneKind {
   const { elevation, hour } = hints;
-  if (elevation !== undefined && elevation < -10) return "bawah";
+  if (elevation !== undefined && elevation <= -15) return "bawah";
   if (stats.dark > 1 / 3 || stats.mean < 40) return hour !== undefined && (hour >= 19 || hour < 5) ? "malam" : "gelap";
   if (stats.clipped > 1 / 3) return "silau";
   // A face fills the middle more than the edges; a plate of food or a warm wall fills everything.
@@ -141,8 +142,13 @@ export function quipFor(kind: SceneKind, hints: SceneHints = {}, random = Math.r
   if (pool.length > 1 && index === last.get(kind)) index = (index + 1) % pool.length;
   last.set(kind, index);
   const clock = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  const angle = hints.elevation === undefined ? "beberapa derajat" : Math.abs(Math.round(hints.elevation)) + "°";
-  return pool[index].replace("{jam}", "pukul " + clock).replace("{sudut}", angle);
+  const degrees = hints.elevation === undefined ? undefined : Math.round(hints.elevation);
+  const angle = degrees === undefined ? "beberapa derajat" : Math.abs(degrees) + "°";
+  // Says which side of the horizon the lens points, so a negative tilt never reads as upward.
+  const position = degrees === undefined ? "terlalu rendah" : degrees === 0 ? "tepat ke cakrawala"
+    : Math.abs(degrees) + "° " + (degrees < 0 ? "di bawah" : "di atas") + " cakrawala";
+  return pool[index].replace("{jam}", "pukul " + clock).replace("{sudut}", angle)
+    .replace("{posisi}", position).replace("{Posisi}", position[0].toUpperCase() + position.slice(1));
 }
 
 export function sceneQuip(pixels: Uint8Array, hints: SceneHints = {}, random = Math.random): Quip {
